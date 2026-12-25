@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peach</title>
+<style id="preview-styles">/*__PREVIEW_CSS__*/</style>
+<style id="app-styles">/*__APP_CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="tb-left">
+      <div class="brand" title="Peach"><span class="brand-mark">🍑</span><span class="brand-name">Peach</span></div>
+      <div class="doc-sep"></div>
+      <div class="doc-title-wrap">
+        <span id="doc-title">Yeni Belge.md</span>
+        <span id="dirty-dot" title="Kaydedilmedi"></span>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="segmented" id="mode-switch" role="tablist" aria-label="Görünüm">
+        <button data-mode="edit" title="Yazıcı — sadece editör (⌘1)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Yaz</span>
+        </button>
+        <button data-mode="split" title="Bölünmüş görünüm (⌘2)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/></svg>
+          <span>Böl</span>
+        </button>
+        <button data-mode="preview" title="Okuyucu — sadece önizleme (⌘3)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6.5A3.5 3.5 0 0 1 12 7.5V21a2.5 2.5 0 0 0-2.5-2.5H2Z"/><path d="M22 4h-6.5A3.5 3.5 0 0 0 12 7.5V21a2.5 2.5 0 0 1 2.5-2.5H22Z"/></svg>
+          <span>Oku</span>
+        </button>
+      </div>
+      <button class="icon-btn" id="btn-theme" title="Tema (⇧⌘L)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-export" title="HTML olarak dışa aktar (⇧⌘E)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+      </button>
+      <button class="btn primary" id="btn-save" title="Kaydet (⌘S)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        <span>Kaydet</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="workspace" data-mode="split">
+    <section id="editor-pane"><div id="editor"></div></section>
+    <div id="divider"></div>
+    <section id="preview-pane"><article id="preview" class="markdown-body"></article></section>
+  </main>
+
+  <footer id="statusbar">
+    <div id="stats"></div>
+    <div id="save-state"></div>
+  </footer>
+
+  <div id="drop-overlay">
+    <div class="drop-card">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 3 3 3-3"/><path d="M12 12v6"/></svg>
+      <p>Bırak, açayım</p>
+      <span>Markdown dosyası (.md)</span>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+<script>/*__APP_JS__*/</script>
+</body>
+</html>

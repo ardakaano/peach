@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Bağımlılıklar
+app/node_modules/
+
+# Derleme çıktıları (build.sh üretir)
+app/dist/
+Peach.app/
+native/AppIcon.icns
+native/AppIcon.iconset/
+native/icon_1024.png
+
+# Günlükler
+*.log
