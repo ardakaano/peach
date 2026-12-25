@@ -1,6 +1,6 @@
 # 🍑 Peach
 
-**macOS için açık kaynak markdown yazıcı ve okuyucu.** Markdown dosyalarını aç, solda yaz — sağda anında güzel bir sayfaya dönüşsün.
+**macOS için açık kaynak markdown yazıcı, okuyucu ve PDF aracı.** Markdown ve `.txt` dosyalarını aç, solda yaz — sağda anında güzel bir sayfaya dönüşsün. PDF'leri ayrı pencerede oku, belgelerini PDF olarak dışa aktar.
 
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-d9472f)](LICENSE)
 [![Platform: macOS 13+](https://img.shields.io/badge/platform-macOS%2013%2B-231f1c)](https://www.apple.com/macos/)
@@ -45,9 +45,11 @@ open Peach.app
 - **Mermaid diyagramları:** `flowchart`, `sequenceDiagram`, `gantt` ve daha fazlası — çevrimdışı, tema uyumlu
 - **Callout blokları:** `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`, `> [!SUCCESS]`, `> [!DANGER]`…
 - **Wiki bağlantıları:** `[[Not Adı]]` yazınca aynı klasördeki (gerekirse alt klasörlerdeki) notu açar
-- **Dosya işlemleri:** Aç (⌘O), Kaydet (⌘S), Farklı Kaydet (⇧⌘S), Yeni Belge (⌘N), Son Açılanlar
-- **Sürükle-bırak:** `.md` dosyasını pencereye bırakmak yeterli
-- **Dışa aktarma:** HTML olarak dışa aktar (⇧⌘E) — tek dosya, stiller gömülü, çevrimdışı açılır
+- **Dosya işlemleri:** Aç (⌘O), Kaydet (⌘S), Farklı Kaydet (⇧⌘S), Yeni Belge (⌘N), Yeni Metin Belgesi (⌥⌘N), Son Açılanlar
+- **Düz metin (.txt):** Yeni metin belgesi oluştur, `.txt` dosyalarını aç ve düzenle; okuyucu ham metni girintileriyle gösterir
+- **PDF okuyucu:** `.pdf` dosyalarını ayrı bir pencerede açar; sayfa gezinme, yakınlaştırma ve sayfaya sığdırma
+- **Sürükle-bırak:** `.md`, `.txt` veya `.pdf` dosyasını pencereye bırakmak yeterli
+- **Dışa aktarma:** HTML (⇧⌘E) ve PDF (⇧⌘P) olarak dışa aktar — HTML tek dosya, stiller gömülü, çevrimdışı açılır; PDF A4 sayfalara bölünür, stiller ve Mermaid diyagramları korunur, metin seçilebilir
 - **Tema:** Otomatik / Açık / Koyu (⇧⌘L) — arayüz de markdown önizlemesi de koyu temaya uyum sağlar
 - **Editör:** CodeMirror 6 — markdown ve kod bloklarında sözdizimi vurgusu, satır numaraları, arama (⌘F), geri al (⌘Z)
 - **Durum çubuğu:** kelime, karakter ve tahmini okuma süresi
@@ -58,10 +60,12 @@ open Peach.app
 | İşlem | Kısayol |
 | --- | --- |
 | Yeni belge | ⌘N |
+| Yeni metin belgesi (.txt) | ⌥⌘N |
 | Aç | ⌘O |
 | Kaydet | ⌘S |
 | Farklı kaydet | ⇧⌘S |
 | HTML olarak dışa aktar | ⇧⌘E |
+| PDF olarak dışa aktar | ⇧⌘P |
 | Finder'da göster | ⇧⌘R |
 | Yazıcı / Bölünmüş / Okuyucu | ⌘1 / ⌘2 / ⌘3 |
 | Tema: otomatik → açık → koyu | ⇧⌘L |
@@ -74,15 +78,15 @@ Kaydedilmemiş değişiklik varken dosya açmaya, yeni belgeye veya çıkışa k
 
 Peach iki katmanlıdır:
 
-1. **Kabuk (Swift):** `native/main.swift` — AppKit penceresi, menüler, `NSOpenPanel`/`NSSavePanel`, sürükle-bırak ve dosya sistemi işlemleri. Yalnızca sistem çatılarını (`AppKit`, `WebKit`) kullanır; üçüncü taraf Swift bağımlılığı yoktur.
+1. **Kabuk (Swift):** `native/main.swift` — AppKit penceresi, menüler, `NSOpenPanel`/`NSSavePanel`, sürükle-bırak, dosya sistemi işlemleri ve PDFKit ile PDF okuyucu penceresi. `native/PDFExporter.swift` — dışa aktarılan HTML'i WKWebView'ın yazdırma hattından geçirip A4 sayfalara bölünmüş PDF'e yazar. Yalnızca sistem çatılarını (`AppKit`, `WebKit`, `PDFKit`) kullanır; üçüncü taraf Swift bağımlılığı yoktur.
 2. **Arayüz (web):** `app/src/` — CodeMirror 6 editörü, markdown-it ile render, highlight.js ve Mermaid. `esbuild` ile tek bir `index.html` dosyasına paketlenir ve `WKWebView` içinde gösterilir.
 
 İki katman arasındaki köprü ince tutulur:
 
 - **Swift → JS:** `window.peach.loadDocument(...)`, `saved(...)`, `setMode('preview')`, `requestSave(false)` gibi çağrılar
-- **JS → Swift:** `webkit.messageHandlers.native.postMessage({ type: 'save' | 'change' | 'export' | 'openRelative' | ... })`
+- **JS → Swift:** `webkit.messageHandlers.native.postMessage({ type: 'save' | 'change' | 'export' | 'exportPDF' | 'openRelative' | ... })`
 
-Dosya açma, kaydetme ve "kaydedilmemiş değişiklik" akışı tamamen Swift tarafında yönetilir; arayüz sadece istek gönderir ve sonucu bekler.
+Dosya açma, kaydetme ve "kaydedilmemiş değişiklik" akışı tamamen Swift tarafında yönetilir; arayüz sadece istek gönderir ve sonucu bekler. PDF'ler ana pencereden bağımsız, kendi penceresinde açılır; böylece açık metin belgesi ve kaydedilmemiş değişiklikleri yerinde kalır.
 
 ### Teknolojiler
 
@@ -113,7 +117,8 @@ peach/
 │       ├── app.css            ← üst çubuk, editör, durum çubuğu
 │       └── demo.js            ← `#demo` ile açılan örnek belge
 └── native/
-    ├── main.swift             ← AppKit + WKWebView kabuğu, dosya ve menü işlemleri
+    ├── main.swift             ← AppKit + WKWebView kabuğu, PDF okuyucu penceresi, dosya ve menü işlemleri
+    ├── PDFExporter.swift      ← HTML → A4 PDF dışa aktarma (WKWebView yazdırma + NSPrintOperation)
     ├── Info.plist
     └── make_icon.swift        ← uygulama simgesini (🍑) derleme sırasında üretir
 ```
@@ -140,6 +145,8 @@ open dist/index.html#demo
 - Uygulama yalnızca Apple Silicon (`arm64`) için derlenir; imza ad-hoc'tir (geliştirici kimliği yoktur).
 - Markdown kaynağı UTF-8 olarak okunur/yazılır; satır sonları CodeMirror tarafından LF'e normalize edilir.
 - Göreli görseller (`![alt](resim.png)`) belgenin bulunduğu klasöre göre çözülür.
+- `.txt` dosyaları düz metin olarak açılır: editörde markdown vurgulaması yapılmaz, okuyucu ham metni girintileriyle gösterir.
+- PDF'ler salt okunur bir görüntüleyici penceresinde açılır. PDF dışa aktarma her zaman A4 ve açık renkli baskı düzeni kullanır; ekrandaki tema ne olursa olsun PDF açık temayla üretilir.
 - Simge görseli derleme sırasında macOS'un Apple Color Emoji yazı tipinden üretilir; bu yüzden depoda yer almaz (bkz. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ## Katkı
@@ -154,4 +161,4 @@ Issue ve pull request'ler açıktır. Büyük değişikliklerden önce bir issue
 
 ### English
 
-**Peach** is an open-source markdown editor and reader for macOS, built with Swift/AppKit + WKWebView on the shell side and CodeMirror 6, markdown-it, highlight.js and Mermaid on the web side. It opens local `.md` files, shows a live preview (tables, task lists, callouts, footnotes, wiki links, code highlighting, Mermaid diagrams), saves in place, and exports standalone HTML. No network access, no telemetry. Licensed under MIT. See [Releases](../../releases) for the latest app build or run `./build.sh` to build from source.
+**Peach** is an open-source markdown editor, reader and PDF tool for macOS, built with Swift/AppKit + WebKit + PDFKit on the shell side and CodeMirror 6, markdown-it, highlight.js and Mermaid on the web side. It opens local `.md` and `.txt` files (plain text stays plain), shows a live preview (tables, task lists, callouts, footnotes, wiki links, code highlighting, Mermaid diagrams), saves in place, views `.pdf` files in a separate reader window with page navigation and zoom, and exports standalone HTML or paginated A4 PDF. No network access, no telemetry. Licensed under MIT. See [Releases](../../releases) for the latest app build or run `./build.sh` to build from source.

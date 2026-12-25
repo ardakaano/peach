@@ -41,7 +41,7 @@ fi
 
 echo "→ 3/4 Swift uygulaması derleniyor…"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
-swiftc -O -target arm64-apple-macos13.0 native/main.swift -o "$APP/Contents/MacOS/Peach" -framework Cocoa -framework WebKit
+swiftc -O -target arm64-apple-macos13.0 native/main.swift native/PDFExporter.swift -o "$APP/Contents/MacOS/Peach" -framework Cocoa -framework WebKit -framework PDFKit
 
 echo "→ 4/4 Paketleniyor…"
 cp native/Info.plist "$APP/Contents/Info.plist"

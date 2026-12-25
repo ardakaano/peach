@@ -1,7 +1,7 @@
 {
   "name": "peach-markdown",
   "version": "1.0.0",
-  "description": "Peach — macOS için açık kaynak markdown yazıcı ve okuyucu (CodeMirror 6 + markdown-it + Mermaid, WKWebView kabuğu)",
+  "description": "Peach — macOS için açık kaynak markdown/metin yazıcı, PDF okuyucu ve dışa aktarıcı (CodeMirror 6 + markdown-it + Mermaid, WKWebView kabuğu)",
   "license": "MIT",
   "author": "Arda Kaan Özcan (https://github.com/ardakaano)",
   "homepage": "https://github.com/ardakaano/peach#readme",

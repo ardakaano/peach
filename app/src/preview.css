@@ -313,6 +313,23 @@ html[data-theme="dark"] {
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 700; }
 
+/* ---------- Plain text (.txt) ---------- */
+
+.markdown-body pre.plain-text {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.78;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Mermaid ---------- */
 
 .markdown-body .mermaid {

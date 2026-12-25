@@ -44,6 +44,10 @@ function escapeHtml(s) {
 
 const numberFmt = new Intl.NumberFormat('tr-TR');
 
+const PLAIN_TEXT_RE = /\.(txt|text)$/i;
+function isPlainName(name) { return PLAIN_TEXT_RE.test(String(name || '')); }
+const EXPORT_BASE_RE = /\.(md|markdown|mdown|mkd|mkdn|txt|text)$/i;
+
 /* ============================================================
    DOM
    ============================================================ */
@@ -61,6 +65,7 @@ const dropOverlay = $('#drop-overlay');
 const modeBtns = Array.from(document.querySelectorAll('#mode-switch button'));
 const themeBtn = $('#btn-theme');
 const exportBtn = $('#btn-export');
+const exportPdfBtn = $('#btn-export-pdf');
 const saveBtn = $('#btn-save');
 const divider = $('#divider');
 
@@ -419,7 +424,11 @@ const editorTheme = EditorView.theme({
   '.cm-tooltip': { backgroundColor: 'var(--bg-elev)', border: '1px solid var(--border)', borderRadius: '8px', boxShadow: 'var(--shadow)', color: 'var(--text)' },
 }, { dark: false });
 
-function createState(content) {
+function createState(content, plain = false) {
+  const languageExt = plain ? [] : [
+    markdown({ base: markdownLanguage, codeLanguages: languages }),
+    syntaxHighlighting(mdHighlight),
+  ];
   return EditorState.create({
     doc: content,
     extensions: [
@@ -435,13 +444,12 @@ function createState(content) {
       highlightActiveLine(),
       highlightSelectionMatches(),
       EditorView.lineWrapping,
-      markdown({ base: markdownLanguage, codeLanguages: languages }),
-      syntaxHighlighting(mdHighlight),
+      ...languageExt,
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
       editorTheme,
       EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
       EditorView.updateListener.of((u) => { if (u.docChanged) onDocChanged(); }),
-      placeholder('Markdown yazmaya başla…'),
+      placeholder(plain ? 'Metin yazmaya başla…' : 'Markdown yazmaya başla…'),
     ],
   });
 }
@@ -455,7 +463,7 @@ const view = new EditorView({
    Document state
    ============================================================ */
 
-const doc = { path: null, name: 'Yeni Belge.md', dir: null };
+const doc = { path: null, name: 'Yeni Belge.md', dir: null, plain: false };
 let baseline = '';
 let pendingSave = null;
 let dirtyNow = false;
@@ -467,16 +475,18 @@ function welcomeHTML() {
   <div class="welcome">
     <div class="w-mark">🍑</div>
     <h1>Merhaba, ben Peach.</h1>
-    <p class="lead">Markdown dosyalarını aç, yaz; anında güzel bir sayfaya dönüşsün. Solda düzenle, sağda oku.</p>
+    <p class="lead">Markdown ve metin dosyalarını aç, yaz; anında güzel bir sayfaya dönüşsün. PDF'leri oku, belgelerini PDF olarak dışa aktar.</p>
     <div class="hints">
       <div class="hint"><span>Dosya aç</span><span class="keys"><kbd>⌘</kbd><kbd>O</kbd></span></div>
       <div class="hint"><span>Kaydet</span><span class="keys"><kbd>⌘</kbd><kbd>S</kbd></span></div>
       <div class="hint"><span>Görünümü değiştir</span><span class="keys"><kbd>⌘</kbd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
       <div class="hint"><span>Temayı değiştir</span><span class="keys"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd></span></div>
       <div class="hint"><span>HTML olarak dışa aktar</span><span class="keys"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>E</kbd></span></div>
+      <div class="hint"><span>PDF olarak dışa aktar</span><span class="keys"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>P</kbd></span></div>
       <div class="hint"><span>Yeni belge</span><span class="keys"><kbd>⌘</kbd><kbd>N</kbd></span></div>
+      <div class="hint"><span>Yeni metin belgesi (.txt)</span><span class="keys"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>N</kbd></span></div>
     </div>
-    <p class="w-foot">Bir .md dosyasını bu pencereye sürükleyip bırakabilirsin.</p>
+    <p class="w-foot">Bir .md, .txt veya .pdf dosyasını bu pencereye sürükleyip bırakabilirsin.</p>
   </div>`;
 }
 
@@ -490,6 +500,10 @@ async function renderPreview() {
   const src = view.state.doc.toString();
   if (!src.trim()) {
     previewEl.innerHTML = welcomeHTML();
+    return;
+  }
+  if (doc.plain) {
+    previewEl.innerHTML = `<pre class="plain-text">${escapeHtml(src)}</pre>`;
     return;
   }
   previewEl.innerHTML = md.render(src);
@@ -536,9 +550,10 @@ function loadDocument(payload) {
   doc.path = p.path || null;
   doc.name = p.name || 'Yeni Belge.md';
   doc.dir = p.dir || null;
+  doc.plain = p.plain === true || isPlainName(doc.name);
   const content = typeof p.content === 'string' ? p.content : '';
   clearTimeout(renderTimer);
-  view.setState(createState(content));
+  view.setState(createState(content, doc.plain));
   view.scrollDOM.scrollTop = 0;
   baseline = content;
   pendingSave = null;
@@ -551,19 +566,30 @@ function loadDocument(payload) {
   try { view.focus(); } catch (e) { /* ignore */ }
 }
 
-function newDocument() {
-  loadDocument({ path: null, name: 'Yeni Belge.md', dir: null, content: '' });
+function newDocument(name) {
+  const n = (typeof name === 'string' && name.trim()) ? name.trim() : 'Yeni Belge.md';
+  loadDocument({ path: null, name: n, dir: null, content: '' });
 }
 
 function requestSave(saveAs) {
   pendingSave = view.state.doc.toString();
-  post({ type: 'save', content: pendingSave, saveAs: !!saveAs });
+  post({ type: 'save', content: pendingSave, saveAs: !!saveAs, name: doc.name });
 }
 
 function onSaved(p) {
   if (p && p.path) doc.path = p.path;
   if (p && p.name) doc.name = p.name;
   if (p && typeof p.dir === 'string') doc.dir = p.dir;
+  const plainNow = isPlainName(doc.name);
+  let formatChanged = false;
+  if (plainNow !== doc.plain) {
+    doc.plain = plainNow;
+    const content = view.state.doc.toString();
+    view.setState(createState(content, doc.plain));
+    baseline = content;
+    pendingSave = null;
+    formatChanged = true;
+  }
   if (pendingSave !== null) {
     baseline = pendingSave;
     pendingSave = null;
@@ -574,6 +600,7 @@ function onSaved(p) {
   dirtyNow = dirty;
   updateDirtyUI();
   post({ type: 'change', dirty });
+  if (formatChanged) renderPreview();
   toast('Kaydedildi');
 }
 
@@ -600,12 +627,71 @@ ${body}
 </html>`;
 }
 
-function exportHTML() {
+const PRINT_CSS = `
+@page { size: A4; margin: 15mm 14mm 17mm; }
+html, body { height: auto; background: #fff !important; }
+body { margin: 0; }
+html, body, .peach-print, .peach-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.peach-print { max-width: none; margin: 0; padding: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.68; }
+.peach-print h1 { font-size: 1.85em; margin: 0 0 .5em; }
+.peach-print h2 { font-size: 1.36em; }
+.peach-print h1, .peach-print h2, .peach-print h3, .peach-print h4, .peach-print h5, .peach-print h6 { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.012em; break-after: avoid; page-break-after: avoid; }
+.peach-print .heading-anchor { display: none !important; }
+.peach-print pre, .peach-print table, .peach-print .callout, .peach-print .mermaid, .peach-print blockquote, .peach-print img, .peach-print .task-list-item, .peach-print tr { break-inside: avoid; page-break-inside: avoid; }
+.peach-print pre { white-space: pre-wrap; word-break: break-word; overflow: visible; box-shadow: none; font-size: 9.5pt; line-height: 1.55; }
+.peach-print table { display: table; width: 100%; overflow: visible; font-size: .9em; }
+.peach-print th { white-space: normal; }
+.peach-print img { max-width: 100%; }
+.peach-print .mermaid { background: #f8f2ea; overflow: visible; }
+.peach-print .mermaid svg { max-width: 100%; height: auto; }
+.peach-print a { color: #b83a24; }
+.peach-print pre.plain-text { margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; color: var(--text); font-family: var(--mono); font-size: 10pt; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+`;
+
+function buildPrintHTML(title) {
+  const css = document.getElementById('preview-styles').textContent;
+  const body = previewEl.innerHTML;
+  return `<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<style>${css}</style>
+<style>${PRINT_CSS}</style>
+</head>
+<body>
+<article class="markdown-body peach-print">
+${body}
+</article>
+</body>
+</html>`;
+}
+
+async function prepareExport() {
+  clearTimeout(renderTimer);
+  await renderPreview();
+}
+
+function exportBaseName() {
+  return doc.name.replace(EXPORT_BASE_RE, '') || 'belge';
+}
+
+async function exportHTML() {
   const src = view.state.doc.toString();
   if (!src.trim()) { toast('Dışa aktarılacak içerik yok'); return; }
-  const base = doc.name.replace(/\.(md|markdown|mdown|mkd|txt)$/i, '') || 'belge';
+  await prepareExport();
+  const base = exportBaseName();
   const html = buildExportHTML(base);
   post({ type: 'export', html, name: base + '.html' });
+}
+
+async function exportPDF() {
+  const src = view.state.doc.toString();
+  if (!src.trim()) { toast('Dışa aktarılacak içerik yok'); return; }
+  await prepareExport();
+  const base = exportBaseName();
+  const html = buildPrintHTML(base);
+  post({ type: 'exportPDF', html, name: base + '.pdf' });
 }
 
 /* ============================================================
@@ -714,6 +800,7 @@ function setDragOverlay(show) {
 modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 themeBtn.addEventListener('click', cycleTheme);
 exportBtn.addEventListener('click', exportHTML);
+exportPdfBtn.addEventListener('click', exportPDF);
 saveBtn.addEventListener('click', () => requestSave(false));
 
 /* ============================================================
@@ -733,6 +820,7 @@ window.peach = {
   requestSave,
   saved: onSaved,
   exportHTML,
+  exportPDF,
   setMode,
   cycleTheme,
   setDragOverlay,
